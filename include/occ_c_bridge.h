@@ -193,6 +193,13 @@ OCB_API OcbStatus OCB_CALL ocb_bool_fuse_glue(
 OCB_API OcbStatus OCB_CALL ocb_bool_common_glue(
     OcbShape a, OcbShape b, double fuzzy, int glue, bool parallel, OcbShape* out);
 
+/* Multi-tool cut: same semantics as BRepAlgoAPI_Cut with a tool list
+ * (SetArguments(target) + SetTools(tools[])), i.e. what the golden 3D mapper
+ * uses. Avoids the compound-tool behaviour differences of ocb_bool_cut_glue.*/
+OCB_API OcbStatus OCB_CALL ocb_bool_cut_tools(
+    OcbShape target, const OcbShape* tools, int nTools,
+    double fuzzy, int glue, bool parallel, OcbShape* out);
+
 /* ------------------------------------------------------------------
  * 几何分析（干涉检测）
  * ------------------------------------------------------------------ */

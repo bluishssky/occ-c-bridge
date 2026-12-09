@@ -16,6 +16,7 @@
 #include <BRepPrimAPI_MakePrism.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
 #include <BRepAlgoAPI_Cut.hxx>
+#include <TopTools_ListOfShape.hxx>
 #include <BRepAlgoAPI_Common.hxx>
 #include <BOPAlgo_GlueEnum.hxx>
 #include <BRepExtrema_DistShapeShape.hxx>
@@ -363,6 +364,48 @@ OcbStatus OCB_CALL ocb_bool_cut_glue(OcbShape target, OcbShape tool, double fuzz
         algo.SetFuzzyValue(fuzzy);
         algo.SetRunParallel(parallel ? Standard_True : Standard_False);
         algo.SetGlue(static_cast<BOPAlgo_GlueEnum>(glue));
+        algo.Build();
+        if (!algo.IsDone() || algo.Shape().IsNull()) {
+            setError(OCB_ERR_OCC_EXCEPTION, "cut failed");
+            return OCB_ERR_OCC_EXCEPTION;
+        }
+        *out = table().add(algo.Shape());
+        return OCB_OK;
+    }
+    OCB_CATCH_RETURN(OCB_ERR_OCC_EXCEPTION)
+}
+
+OcbStatus OCB_CALL ocb_bool_cut_tools(OcbShape target, const OcbShape* tools, int nTools,
+                                       double fuzzy, int glue, bool parallel, OcbShape* out) {
+    TopoDS_Shape* sa = table().get<TopoDS_Shape>(target);
+    if (!out || !sa || !tools || nTools <= 0) {
+        setError(OCB_ERR_INVALID_HANDLE, "invalid shape handle");
+        return OCB_ERR_INVALID_HANDLE;
+    }
+    if (!glueEnumValid(glue)) {
+        setError(OCB_ERR_INVALID_ARG, "glue must be 0..2");
+        return OCB_ERR_INVALID_ARG;
+    }
+    clearError();
+    try {
+        TopTools_ListOfShape arguments;
+        arguments.Append(*sa);
+        TopTools_ListOfShape toolList;
+        for (int i = 0; i < nTools; ++i) {
+            TopoDS_Shape* st = table().get<TopoDS_Shape>(tools[i]);
+            if (st) toolList.Append(*st);
+        }
+        if (toolList.IsEmpty()) {
+            setError(OCB_ERR_INVALID_ARG, "no valid tools");
+            return OCB_ERR_INVALID_ARG;
+        }
+        BRepAlgoAPI_Cut algo;
+        algo.SetArguments(arguments);
+        algo.SetTools(toolList);
+        algo.SetFuzzyValue(fuzzy);
+        algo.SetRunParallel(parallel ? Standard_True : Standard_False);
+        algo.SetGlue(static_cast<BOPAlgo_GlueEnum>(glue));
+        algo.SetCheckInverted(Standard_False);
         algo.Build();
         if (!algo.IsDone() || algo.Shape().IsNull()) {
             setError(OCB_ERR_OCC_EXCEPTION, "cut failed");
